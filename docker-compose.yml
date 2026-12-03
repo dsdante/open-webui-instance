@@ -1,0 +1,46 @@
+services:
+  caddy:
+    image: caddy:2.11.9
+    restart: unless-stopped
+    ports:
+      - 80:80
+      - 443:443
+    environment:
+      DOMAIN: ${DOMAIN:?error}
+      ACME_EMAIL: ${ACME_EMAIL:?error}
+    volumes:
+      - ./caddy:/etc/caddy:ro
+      - caddy_data:/data
+      - caddy_cache:/config  # Disposable, as per https://caddyserver.com/docs/conventions#configuration-directory
+
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:v0.13.5
+    restart: unless-stopped
+    environment:
+      # Hardening Open WebUI https://docs.openwebui.com/getting-started/advanced-topics/hardening
+      WEBUI_SECRET_KEY: ${WEBUI_SECRET_KEY:?error}
+      WEBUI_ADMIN_NAME: ${WEBUI_ADMIN_NAME}  # only required at first start
+      WEBUI_ADMIN_EMAIL: ${WEBUI_ADMIN_EMAIL}  # only required at first start
+      WEBUI_ADMIN_PASSWORD: ${WEBUI_ADMIN_PASSWORD}  # only required at first start
+      WEBUI_SESSION_COOKIE_SECURE: true
+      WEBUI_AUTH_COOKIE_SECURE: true
+      WEBUI_SESSION_COOKIE_SAME_SITE: strict
+      AUDIT_LOG_LEVEL: METADATA
+      RAG_FILE_MAX_SIZE: 100
+      HSTS: max-age=31536000
+      CORS_ALLOW_ORIGIN: https://${DOMAIN:?error}
+      REFERRER_POLICY: strict-origin-when-cross-origin
+      XFRAME_OPTIONS: DENY
+      XCONTENT_TYPE: nosniff
+      ENABLE_MFA: true
+      ENABLE_AUTOMATION_WEBHOOKS: false
+      ENABLE_PIP_INSTALL_FRONTMATTER_REQUIREMENTS: false
+    volumes:
+      - open-webui_data:/app/backend/data
+      - open-webui_cache:/app/backend/data/cache
+
+volumes:
+  caddy_data:
+  caddy_cache:
+  open-webui_data:
+  open-webui_cache:
